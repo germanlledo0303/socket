@@ -1,53 +1,52 @@
 package com.socket;
 
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
-import java.rmi.UnknownHostException;
+import java.util.Scanner;
 
-/**
- * Hello world!
- *
- */
-public class AppCliente 
-{
-	static final int  PORT = 7777;
-	
-    public static void main( String[] args )
-    {
-    	
-        try {
-        	//conectamos con el servidor
-        	Socket socket = new Socket("localhost",PORT);
-        	
-        	//Para enviar datos al server
-        	PrintWriter salida = new PrintWriter(socket.getOutputStream(), true);
-        	
-        	//Para recibir respuestas del servidor
-        	BufferedReader entradaSocket = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        	//Leer los datos introducidos por consola
-        	BufferedReader entradaConsola = new BufferedReader(new InputStreamReader(System.in));
-        	
-        	System.out.println("<Cliente>Inserte un número: ");
-        	//Leemos de consola y enviamos al server
-        	salida.println(entradaConsola.readLine());
-        	
-        	String datoRec;
-        	while((datoRec = entradaSocket.readLine()) != null){
-        		//Mostrar el dato recibido por consola
-        		System.out.println(datoRec);
-        		// Leer la consola y enviar al server
-        		salida.println(entradaConsola.readLine());
-        	}
-        	
-        	
-        }catch(UnknownHostException ex) {
-        	
-        } catch (IOException e) {
-			
-			e.printStackTrace();
-		}
+public class AppCliente {
+
+    // CAMBIA ESTO POR LA IP DE TU LINUX
+    private static final String HOST = "192.168.1.103"; 
+    private static final int PORT = 7777;
+
+    public static void main(String[] args) {
+        System.out.println("--- CLIENTE POKÉMON ---");
+
+        try (Socket socket = new Socket(HOST, PORT);
+             PrintWriter salida = new PrintWriter(socket.getOutputStream(), true);
+             BufferedReader entrada = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+             Scanner scanner = new Scanner(System.in)) {
+
+            System.out.println("Conectado. Esperando instrucciones...");
+
+            String mensajeServer;
+            // Leemos constantemente lo que nos manda el servidor
+            while ((mensajeServer = entrada.readLine()) != null) {
+
+                // Si el servidor nos dice "ESCRIBE_AHORA", activamos el teclado
+                if (mensajeServer.equals("ESCRIBE_AHORA")) {
+                    System.out.print("Tu respuesta >> ");
+                    String respuesta = scanner.nextLine();
+                    salida.println(respuesta);
+                } 
+                // Si el servidor nos dice "GANASTE", terminamos
+                else if (mensajeServer.equals("GANASTE")) {
+                    System.out.println(entrada.readLine()); // Imprime el mensaje de victoria que viene después
+                    break;
+                }
+                // Cualquier otro mensaje (Pistas, Saludos, etc.), solo lo mostramos
+                else {
+                    System.out.println("[Juego]: " + mensajeServer);
+                }
+            }
+            
+            System.out.println("Fin del juego.");
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
 }
